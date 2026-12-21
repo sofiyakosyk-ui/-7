@@ -1,0 +1,109 @@
+import csv
+import sys
+import matplotlib.pyplot as plt
+import numpy as np
+
+file_name = "world_bank_data.csv"
+years = []
+countries_data = {}
+
+try:
+    with open(file_name, mode="r", encoding="utf-8") as file:
+        reader = csv.reader(file)
+        header = next(reader)
+        years = [int(year.strip()) for year in header[1:]]
+
+        for row in reader:
+            country_name = row[0].strip()
+            values = []
+            for val in row[1:]:
+                val_str = val.strip()
+                if val_str == "" or val_str.lower() == "nan":
+                    values.append(0.0)
+                else:
+                    values.append(float(val_str))
+            countries_data[country_name] = np.array(values)
+
+    print(f"Дані успішно завантажено з файлу '{file_name}'.")
+    print("Доступні країни у базі:", ", ".join(countries_data.keys()))
+
+except FileNotFoundError:
+    print(f"Помилка: Файл '{file_name}' не знайдено. Перевірте правильність шляху.")
+    sys.exit(1)
+except Exception as e:
+    print(f"Сталася непередбачена помилка під час читання файлу: {e}")
+    sys.exit(1)
+
+country1 = "Ukraine"
+country2 = "Poland"
+
+years_np = np.array(years)
+val_ukraine = countries_data[country1]
+val_other = countries_data[country2]
+
+plt.figure(figsize=(9, 5))
+plt.plot(years_np, val_ukraine, label=country1, color="purple", linewidth=2)
+plt.plot(years_np, val_other, label=country2, color="orange", linewidth=2)
+plt.title(f"Indicator Dynamics for {country1} and {country2}", fontsize=15)
+plt.xlabel("Year", fontsize=12, color="red")
+plt.ylabel("Indicator Value", fontsize=12, color="red")
+plt.legend()
+plt.grid(True)
+plt.show()
+
+print("\n--- Завдання 3: Стовпчаста діаграма ---")
+user_country = input(
+    "Введіть назву країни для побудови діаграми (наприклад, Ukraine, Poland, USA, Germany): "
+).strip()
+
+while user_country not in countries_data:
+    print(f"Помилка: Країну '{user_country}' не знайдено у завантажених даних. Спробуйте ще раз.")
+    user_country = input(
+        "Введіть коректну назву країни з доступних (" + ", ".join(countries_data.keys()) + "): "
+    ).strip()
+
+user_values = countries_data[user_country]
+x_indexes = np.arange(len(years_np))
+
+plt.figure(figsize=(9, 5))
+plt.bar(x_indexes, user_values, width=0.5, color="skyblue", edgecolor="black", label=user_country)
+plt.title(f"Indicator comparison by years for {user_country}", fontsize=15)
+plt.xlabel("Year", fontsize=12)
+plt.ylabel("Indicator value", fontsize=12)
+plt.xticks(x_indexes, years_np)
+plt.legend()
+plt.grid(True, axis="y")
+plt.show()
+
+print("\n--- Завдання 4: Кругова діаграма ---")
+user_year_str = input(f"Введіть рік для порівняння (діапазон {years[0]} - {years[-1]}): ").strip()
+
+while True:
+    try:
+        user_year = int(user_year_str)
+        if user_year in years:
+            break
+        else:
+            print(f"Рік має бути в межах від {years[0]} до {years[-1]}.")
+    except ValueError:
+        print("Будь ласка, введіть ціле число (рік).")
+    user_year_str = input("Спробуйте ввести рік ще раз: ").strip()
+
+year_index = years.index(user_year)
+pie_data = np.array([val_ukraine[year_index], val_other[year_index]])
+pie_labels = np.array([country1, country2])
+
+def func(pct, allvals):
+    absolute = np.round(pct / 100 * np.sum(allvals), 2)
+    return f"{pct:.1f}%\n({absolute})"
+
+plt.figure(figsize=(6, 6))
+wedges, texts, autotexts = plt.pie(
+    pie_data,
+    labels=pie_labels,
+    autopct=lambda pct: func(pct, pie_data),
+    startangle=140,
+)
+plt.title(f"Indicator comparison for {country1} and {country2} ({user_year})", fontsize=15)
+plt.setp(autotexts, size=9, weight="bold")
+plt.show()
